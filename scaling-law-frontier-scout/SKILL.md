@@ -149,6 +149,7 @@ python scripts/scan_repo.py --root <repo> --out codebase_scan.json
 - `paper-writing-audit`：方向确定后，用写作审查 skill 检查论文。
 - `pdf-review-highlights`：需要给相关论文做整句批注时使用。
 - 若环境有 `deep-research`：只用于底座未覆盖的缺口，不要重跑整个领域。
+- **若环境已安装 `loop-literature-survey-builder`（条件式联动）**：该 skill 产出的综述条目可充当本 skill 的预消化底座增量——每条的 `对比的性能指标项目` + `结论` 按 `references/handoff_format.md` 映射成 `paper_note.json`；综述每次追加新论文即触发 Step 2 的"底座 last_updated 之后的增量"定向补搜，无需重扫全领域。反向地，本 skill 的 `direction_card.md` 与五维顶会评分可用于规范化综述第九章的候选方向，使其带可证伪假设、预算和 kill criteria。未安装该 skill 时忽略此条，本 skill 照常独立工作。
 
 ## 硬规则
 

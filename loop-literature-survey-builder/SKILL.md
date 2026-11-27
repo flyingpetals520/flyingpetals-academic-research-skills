@@ -72,12 +72,21 @@ Follow these phases in order; load the referenced files as needed.
 - The managed Python lacks third-party libs. For figure work use a system Python that has `fitz`, `PIL`, `requests`, `bs4` (locate a system Python that has them). For cairosvg, create an isolated virtual environment and `pip install cairosvg pillow` (download is slow, ~3 min).
 - Write temporary helper scripts to files rather than long `python -c` one-liners containing backticks or `$`.
 
+## Optional links to sibling skills
+
+All links below are **conditional**: activate a handoff only when the named sibling skill is actually installed in the environment (check for its `SKILL.md` in the skills directory). If it is absent, ignore that bullet and continue with this skill's native workflow — no capability is lost.
+
+- **If `lm-arch-bottleneck-scout` is installed**: the survey's per-paper `创新点动机` and `原理方法` fields are a ready-made "previous bottleneck → solving move → new bottleneck" corpus. After Phase 1, feed them into that skill's `case-library.md` to build the lineage map before drafting Chapter 9. Conversely, use its "谱系坐标 + 上一代自身制造的新瓶颈" rule as a mechanical dedup check on each candidate (reject a candidate that lands on the same bottleneck as an existing lineage entry).
+- **If `scaling-law-frontier-scout` is installed**: map each entry's `对比的性能指标项目` + `结论` to that skill's `paper_note.json`, and treat every survey update (new papers appended) as its "base `last_updated` 之后的增量", triggering targeted search instead of a full re-scan. When drafting Chapter 9, run candidates through its `direction_card.md` template and five-dimension venue scoring so the chapter becomes falsifiable direction cards (assumption, evidence, budget, kill criteria) rather than opinion-only proposals.
+- The exact field-to-field mapping is in `references/handoff_format.md`; load it only when a sibling skill is present.
+
 ## Resources
 
 - `references/entry_format.md` — six-field contract, plain-language style, detailed method writing, LaTeX macro safety, worked examples.
 - `references/doc_structure.md` — complete document skeleton and research-direction chapter format.
 - `references/figure_workflow.md` — figure sourcing, rendering, cropping, visual-audit, and embedding standards.
 - `references/pitfalls.md` — exhaustive pitfall list with fixes.
+- `references/handoff_format.md` — conditional handoff schema to the two scout skills (load only if installed).
 - `scripts/` — reusable, parameter-driven scripts (parse, fetch, crop, svg→png, embed, TOC, merge, verify) and agent prompt templates under `scripts/agent_prompts/`.
 - `assets/example_report.md` — an anonymized real finished report, gold standard for tone/format/structure.
 - `assets/figures/` — the bundled example figure library for visual reference.

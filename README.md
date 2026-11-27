@@ -202,3 +202,14 @@ paper-writing-audit  ──生成批注清单──▶  pdf-review-highlights
 `paper-writing-audit` 检测到环境中有 `pdf-review-highlights` 时，会把审查结果自动转成批注 PDF。
 
 `lm-arch-bottleneck-scout` 找架构问题；`scaling-law-frontier-scout` 判断这个问题在 scaling 上是否值得做、怎么做实验。
+
+**文献综述与两个 scout 的联动（条件式，需先安装对应 skill）：**
+
+```text
+loop-literature-survey-builder
+  ├─（若装了 lm-arch-bottleneck-scout）──▶ 六字段 → 瓶颈案例库 / 谱系查重
+  └─（若装了 scaling-law-frontier-scout）──▶ 指标+结论 → 论文卡片 / 方向卡评分
+        ◀──────── 方向卡模板 + 顶会评分 ────────┘
+```
+
+三条联动都只在检测到对应 skill 的 `SKILL.md` 时启用；未安装则各 skill 独立工作、能力不缺失。具体字段映射见 `loop-literature-survey-builder/references/handoff_format.md`。
