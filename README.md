@@ -9,7 +9,7 @@
 | Skill | 用途 | 典型场景 |
 |---|---|---|
 | [lm-arch-bottleneck-scout](lm-arch-bottleneck-scout/) | LLM 架构与训练算法的瓶颈挖掘、创新点发现 | "这个方向下一步该做什么""帮我找一个 research idea" |
-| [paper-writing-audit](paper-writing-audit/) | 论文写作分阶段审查（只报告、不改稿） | "审查这篇论文的写作""检查长句和分号" |
+| [paper-writing-audit](paper-writing-audit/) | 论文写作防黑话分阶段审查（只报告、不改稿） | "审查这篇论文的写作""检查长句和分号" |
 | [pdf-review-highlights](pdf-review-highlights/) | PDF 整句高亮批注的创建与补全 | "给这篇论文加批注""把高亮补成整句" |
 | [latex-to-docx](latex-to-docx/) | LaTeX 论文转可编辑 Word（DOCX） | "给合作者一份可编辑 Word""公式和表格要保真" |
 | [scaling-law-frontier-scout](scaling-law-frontier-scout/) | Scaling law 文献综合、前沿方向与代码库接地 | "梳理 scaling law""结合代码库找顶会方向" |
