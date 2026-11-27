@@ -2,7 +2,7 @@
 
 个人维护的学术研究 skill 集合，面向 Claude Code（以及其它读取 `SKILL.md` 约定的 Agent）。每个 skill 是一个独立文件夹，包含一份 `SKILL.md`（触发条件与工作流），以及可选的 `references/`（方法论与案例库）、`scripts/`（辅助脚本）、`templates/`（报告模板）。
 
-六个 skill 覆盖学术研究中的六个环节：**找方向 / scaling law 前沿 / 写论文 / 改批注 PDF / 转可编辑 Word / 调论文图表数据**。
+七个 skill 覆盖学术研究中的七个环节：**找方向 / 文献综述构建 / scaling law 前沿 / 写论文 / 改批注 PDF / 转可编辑 Word / 调论文图表数据**。
 
 ## Skills 一览
 
@@ -14,6 +14,7 @@
 | [latex-to-docx](latex-to-docx/) | LaTeX 论文转可编辑 Word（DOCX） | "给合作者一份可编辑 Word""公式和表格要保真" |
 | [scaling-law-frontier-scout](scaling-law-frontier-scout/) | Scaling law 文献综合、前沿方向与代码库接地 | "梳理 scaling law""结合代码库找顶会方向" |
 | [paper-figure-data-editor](paper-figure-data-editor/) | 论文图表数据编辑器：只改数字、不改绘图 | "把图里的数微调一下""改完直接回写图片" |
+| [loop-literature-survey-builder](loop-literature-survey-builder/) | 大规模文献综述构建：逐篇精读、方法图嵌入、目录跳转、选题策划 | "把 200 篇论文写成一本书""逐篇扩写原理""把论文主图嵌进 md" |
 
 ## 各 skill 说明
 
@@ -111,6 +112,21 @@
 适合审稿后补数、统一评测协议、对齐基线等需要反复微调图内数字的场景。
 
 
+### 7. loop-literature-survey-builder — 大规模文献综述构建
+
+把一个研究主题做成**书级别的长篇 Markdown 综述**：每条文献一段话、六字段格式、原文方法图嵌入、可跳转目录、文末候选选题。核心是劳动密集型工作用**多 agent 并行**完成，编排层统一核对。
+
+六阶段工作流：解析去重 → 写/扩条目（逐篇读全文，原理 700–1200 字大白话 + 数学公式）→ 建文档结构（目录/逻辑地图/按时间分章/收尾判断）→ 候选选题（查重/可行性/顶会价值三轮 agent 复审）→ 配图（抓取/渲染/裁切/逐张目视复核）→ 完整性核对。
+
+- `references/entry_format.md`：六字段契约、文风标准、LaTeX 宏安全
+- `references/doc_structure.md`：完整文档骨架与选题章格式
+- `references/figure_workflow.md`：配图搜寻/渲染/裁切/嵌入标准
+- `references/pitfalls.md`：19 条踩坑全集
+- `scripts/`：8 个通用化脚本（parse / fetch / reextract / svg2png / embed / toc / merge / verify）+ 4 份 agent 指令模板
+- `assets/example_report.md` + `assets/figures/`：脱敏的真实成品样例（219 条、193 图）供参考
+
+铁律：忠于原文不编造；一段话不分点；只用 KaTeX/MathJax 公共宏；图像问题只能目视复核、绝不自制图。
+
 ## 目录结构
 
 ```text
@@ -136,12 +152,17 @@ flyingpetals-academic-research-skills/
 │   ├── references/
 │   ├── scripts/
 │   └── templates/
-└── paper-figure-data-editor/
+├── paper-figure-data-editor/
+│   ├── SKILL.md
+│   ├── assets/
+│   ├── examples/
+│   ├── references/
+│   └── scripts/
+└── loop-literature-survey-builder/
     ├── SKILL.md
-    ├── assets/
-    ├── examples/
+    ├── assets/          # 成品样例报告 + 方法图库
     ├── references/
-    └── scripts/
+    └── scripts/         # 含 agent_prompts/ 指令模板
 ```
 
 ## 使用方式
@@ -156,6 +177,7 @@ cp -r flyingpetals-academic-research-skills/pdf-review-highlights ~/.claude/skil
 cp -r flyingpetals-academic-research-skills/latex-to-docx ~/.claude/skills/
 cp -r flyingpetals-academic-research-skills/scaling-law-frontier-scout ~/.claude/skills/
 cp -r flyingpetals-academic-research-skills/paper-figure-data-editor ~/.claude/skills/
+cp -r flyingpetals-academic-research-skills/loop-literature-survey-builder ~/.claude/skills/
 ```
 
 也可以只拷单个 skill。其它支持 `SKILL.md` 约定的 Agent，按各自的 skills 目录放置即可。
@@ -168,6 +190,7 @@ cp -r flyingpetals-academic-research-skills/paper-figure-data-editor ~/.claude/s
 - `latex-to-docx`：Pandoc ≥ 2.11（推荐 3.x）+ `python-docx`、`PyMuPDF`、`pywin32`；排版步骤需要 Windows + Microsoft Word
 - `scaling-law-frontier-scout`：Python 3.9+（仅标准库）；无付费 API
 - `paper-figure-data-editor`：Python 3（仅标准库）；目标论文仓库保持原有绘图依赖（如 matplotlib）
+- `loop-literature-survey-builder`：Python + requests/bs4/PyMuPDF/Pillow；SVG 转 PNG 需 cairosvg（`pip install cairosvg pillow`）
 
 ## 联动关系
 
