@@ -1,7 +1,7 @@
 ---
 name: paper-figure-data-editor
-version: 1.0.0
-description: "给任意论文代码库装一个「只改数字、不改绘图」的图表数据编辑器：用浏览器拖动条/点、改表格、实时预览、一键回写图片，原绘图脚本与测量数据一律不动。支持条形图与折线图（含误差棒、非对称误差、CI 带），带历史记录、逐图回退、逐图恢复原始、逐图保存。适用于把论文里的实验结果图反复微调对齐，而不想动研究代码的场景。"
+version: 1.1.0
+description: "给任意论文代码库装一个「只改数字、不改绘图」的图表数据编辑器：用浏览器拖动条/点、改表格、实时预览、一键回写图片，原绘图脚本与测量数据一律不动。支持条形图与折线图（含误差棒、非对称误差、CI 带），带历史记录、逐图回退、逐图恢复原始、逐图保存。同一页面还能直接改 LaTeX 表格里的数字（逐表保存/回退/恢复原始，只重写改动的那几行），左栏在「图片 / 表格」之间切换、点击跳转，Ctrl+S / Ctrl+Z 只作用于当前卡片。适用于把论文里的实验结果反复微调对齐，而不想动研究代码的场景。"
 ---
 
 # 论文图表数据编辑器
@@ -11,6 +11,7 @@ description: "给任意论文代码库装一个「只改数字、不改绘图」
 ## 什么时候该用
 
 - 论文图里的数字需要反复微调（对齐基线、修正笔误、统一评测协议、审稿后补数）；
+- 论文表格里的数字也要一起改（同一批实验，图和表经常要一起对齐）；
 - 不想每次改一个数就改一次硬编码、跑一次脚本；
 - **硬约束**：原仓库的绘图风格、脚本结构、测量数据文件都不能动。
 
@@ -19,15 +20,16 @@ description: "给任意论文代码库装一个「只改数字、不改绘图」
 ## 三条铁律
 
 1. **不重写绘图**。图的每一个元素都由原脚本画出来，编辑器只喂数字。历史上所有"照着重画一份"的方案都会和论文里的图产生肉眼可见的差异，最终不可用。
-2. **不写测量文件**。探针结果、benchmark json、日志一律只读。绘制时替换，落盘时不动。
+2. **不写测量文件**。探针结果、benchmark json、日志一律只读。绘制时替换，落盘时不动。（表格是唯一的例外：它改的是论文 `.tex` 源码本身，所以**保存前必须备份**，见下。）
 3. **不改脚本结构**。只在"取值 → 画图"之间插 3 行，在脚本末尾插 1 行。
 
 ## 六步安装
 
 ```bash
 # 1. 装到目标仓库（不会碰任何已有文件）
-python <skill>/scripts/scaffold.py --target E:/papers/mypaper --name mypaper
-#    -> 生成 mypaper/figure_editor/{index.html,serve.py,figdata_hook.py,editor_config.json}
+python <skill>/scripts/scaffold.py --target <target-repo> --name mypaper
+#    -> 生成 mypaper/figure_editor/{index.html,serve.py,figdata_hook.py,
+#       latex_tables.py,editor_config.json}
 
 # 2. 把绘图脚本登记进去（我一般让 agent 自己扫 scripts/*.py 填）
 #    figure_editor/editor_config.json:
@@ -36,6 +38,7 @@ python <skill>/scripts/scaffold.py --target E:/papers/mypaper --name mypaper
 #
 #    路径规则：cwd 相对 figure_editor/，file 和 copy 相对 cwd。
 #    脚本原地覆盖论文用图的，copy 留空数组即可。
+#    可选 "tex": "../paper.tex" —— 不写就在仓库根目录找第一个 .tex。
 
 # 3. 给每个绘图脚本插 hook（见下）
 
@@ -97,11 +100,82 @@ fdh.finish()                                          # 脚本最后一行
 
 **备份**：顶栏「导出 JSON」存一份到仓库里；浏览器缓存会因清理/换机丢失。导出文件也可以用「导入 JSON」还原。
 
+## 表格编辑（图之外的第二种数据）
+
+同一页面也能改论文 **LaTeX 表格里的数字**。它和图走两条不同的路：
+
+| | 图 | 表 |
+|---|---|---|
+| 数字在哪 | `figure_data.json` | `.tex` 源码本身 |
+| 保存方式 | 重跑脚本重画 | 原地替换改动的那几行 |
+| 可逆性 | 随时可重画 | 必须备份 + 逐表历史 |
+
+```bash
+python figure_editor/serve.py --check     # 解析全部表格，断言"空保存逐字节不变"
+```
+
+接口：
+
+```
+GET  /api/tables                      -> [{id, caption, rows:[{i, cells, editable}], undo}]
+POST /api/table/save?id=<label>       body {"rows": {行号: [单元格...]}}
+POST /api/table/undo?id=<label>       body {}
+POST /api/table/reset?id=<label>      body {}
+```
+
+表 id 取 `\label{...}`；`scripts/latex_tables.py` 负责括号感知切分、把
+`\toprule/\midrule/\cmidrule` 从单元格里剥离、按字符偏移只重写变化的行。
+**验收标准：不点保存时整份 `.tex` 的 sha256 不变。**
+
+每张表各自独立的历史：`保存` push、`回退` pop、`恢复原始` 回到打开页面时的状态，
+三个动作都只作用于这一张表。
+
+细节与坑：`references/tables-and-keys.md`
+
+## 左侧栏与快捷键
+
+- 左栏顶部 `图片 ｜ 表格` 切换（`setMode("fig"|"tab")`，表格懒加载）；
+  两条列表都**必须可滚动**：`max-height:calc(100vh - 80px); overflow-y:auto`。
+  否则条目一多就超出视口、滚轮无效，看起来"显示不全"。
+- 点名字平滑跳到对应卡片并高亮；图当前是隐藏状态时，先自动勾上再跳。
+- 卡片 id：`chart-<cid>` / `tcard-<tid>`；深链 `#tables` 直接进表格模式。
+- **Ctrl+S / Ctrl+Z 只作用于"当前卡片"**：点过哪张卡片，就只保存/回退那一张。
+  只在真正处理时 `preventDefault()`，未选中对象时给提示；带 `Alt`/`Shift` 的组合一律放行。
+  网页的 `keydown` 只在页面有焦点时触发，因此不会和别的软件抢快捷键。
+
+实现代码（CSS/JS 全量片段 + 验收命令）：`references/tables-and-keys.md`
+
+## 历史与溯源（哪些会丢、哪些不会）
+
+| 东西 | 存哪 | 换浏览器 / 清缓存 | 重启服务 / 换机器 |
+|---|---|---|---|
+| 图的历史（↶ 回退、历史修改记录面板） | 浏览器 `localStorage` | **丢** | 换机器丢 |
+| 图的当前数值 | 浏览器 `localStorage` + `figure_data.json` | 磁盘那份还在 | 在 |
+| 表的撤销栈 | `figure_editor/table_history.json` | 不受影响 | 在 |
+| 表每次保存前的源码快照 | `figure_editor/_tex_backup_<时间戳>.tex` | 不受影响 | 在 |
+| **审计日志（图 + 表）** | `figure_editor/history_log.jsonl` | 不受影响 | 在 |
+
+**审计日志是溯源的唯一可靠依据**：JSON Lines，一行一条，只追加不重写：
+
+```json
+{"ts":"2026-11-28T14:46:22","kind":"table","id":"tab:results","action":"save",
+ "changed":1,"rows":[{"row":3,"before":["Model B","12.34","..."],
+                      "after":["Model B","12.56","..."]}],
+ "backup":"_tex_backup_20261128_144622.tex"}
+{"ts":"2026-11-28T14:47:03","kind":"figure","action":"render","only":["fig3a"],
+ "charts":[{"id":"fig3a","cells":[{"path":"data[0][0]","before":1.20,"after":1.25}]}]}
+```
+
+页面右上角「磁盘历史」按钮读的就是它（`GET /api/history?limit=300`）。
+想让浏览器里的图历史也持久，唯一的办法是导出 JSON 存进仓库（顶栏「导出 JSON」）。
+
 ## 验收标准
 
 1. `verify_roundtrip.py` 全 `OK`（这是唯一可信的"没画歪"证据）；
 2. `seed.py` 打印的 `rows × cols` 与图里实际的点/柱子数量一致；
-3. 在浏览器里把某个点拖开后，图片确实变了，且只有目标图变了（看 mtime）。
+3. 在浏览器里把某个点拖开后，图片确实变了，且只有目标图变了（看 mtime）；
+4. `serve.py --check` 打印 `round-trip identical: True`（表格解析器没弄脏源码）；
+5. 表格改一格保存 → `git diff` 只有那一行；`/api/table/undo` 后 sha256 回到原值。
 
 ## 出错时查
 
@@ -109,10 +183,14 @@ fdh.finish()                                          # 脚本最后一行
 - 编辑器的数字进去了但图没变 → hook 插在取值之后、画图之后
 - `verify_roundtrip` 报 DIFF → 看 `references/pitfalls.md` 的"插值不完整"一节
 - 浏览器看不到新加的图 → 不要改 storage key，合并逻辑会自动补新图
+- **主区一片空白、左栏却正常** → 顶部红条会写明原因；没有红条就去挂
+  `unhandledrejection`（初始化链是 promise，抛错不会触发 `error` 事件）
+- 表格保存后 LaTeX 编译不过 → `_tex_backup_<时间戳>.tex` 就在 `figure_editor/` 里
 
 详细踩坑清单：`references/pitfalls.md`
 编辑器完整操作手册：`references/ui-guide.md`
 各绘图库的 hook 写法（matplotlib / seaborn / 横向条形 / 分组条形 / 带 CI）：`references/hook-recipes.md`
+表格编辑 + 左栏 + 快捷键的实现细节：`references/tables-and-keys.md`
 
 ## 目录
 
@@ -120,7 +198,8 @@ fdh.finish()                                          # 脚本最后一行
 scripts/scaffold.py         装到目标仓库
 scripts/seed.py             播种（跑脚本→dump→生成编辑器数据）
 scripts/verify_roundtrip.py 像素级一致性验证
-scripts/serve.py            本地服务（配置驱动，按图只跑对应脚本）
+scripts/serve.py            本地服务（图：按图跑脚本；表：改 .tex）
 scripts/figdata_hook.py     插进绘图脚本的库
-assets/index.html           浏览器编辑器（单文件）
+scripts/latex_tables.py     论文表格的解析与原地改写
+assets/index.html           浏览器编辑器（单文件，图片/表格双模式）
 ```

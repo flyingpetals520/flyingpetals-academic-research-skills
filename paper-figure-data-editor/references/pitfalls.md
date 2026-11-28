@@ -75,7 +75,7 @@ matplotlib 的 PDF 内嵌 CreationDate，两次渲染字节必然不同，于是
 ## 12. Windows / Git Bash 的路径
 
 - `FIGDATA_DUMP=/tmp/x.json` 传给 Windows python 会变成 `C:\tmp\x.json`，随后 `open('/tmp/x.json')` 失败；
-- 用绝对路径（`E:/proj/_dump.json`）最稳。
+- 用绝对路径（`<repo>/_dump.json`）最稳。
 
 ## 13. 用 heredoc 写含反斜杠的代码
 
@@ -110,3 +110,57 @@ matplotlib 的 PDF 内嵌 CreationDate，两次渲染字节必然不同，于是
 有的绘图脚本要跑几分钟（读大数据、跑模型）。点一次保存浏览器会转圈，用户以为卡死。
 
 **对策**：先手动计时；超过 ~30 秒的在文档里标注，或提前把数据缓存成小文件。
+
+---
+
+以下几条来自"给编辑器加表格 + 左侧栏 + 快捷键"这一轮（2026-11）。
+
+## 19. 全局 `input{width:100%}` 把复选框也拉满整行
+
+编辑器早先有一条给表格单元格用的全局规则 `input{border:none;background:transparent;width:100%;text-align:center}`。
+新加的左侧栏用 `<input type="checkbox">` 做显隐开关，被这条规则命中后**复选框撑满整行**，
+后面的名字被挤到栏外、宽度算成 0，逐字换行 → 每个条目高 415px，界面上只剩几个勾选框、名字全不见。
+
+**规则**：左栏的复选框必须显式收回 `width:auto; flex:0 0 auto`。
+**自查**：`getBoundingClientRect()` —— `label` 高度应该在 25–30px 量级，`span` 宽度 > 0。
+
+## 20. `let` 声明在初始化之后 → 暂时性死区
+
+新功能代码习惯性追加在文件末尾，写成 `let MODE = "fig";`。但页面初始化在文件末尾**之前**就会调用
+`buildPicker()`，它读 `MODE` → `ReferenceError: Cannot access 'MODE' before initialization`，
+`rebuild()` 中断：**左栏渲染完了、主区一片空白**。
+
+**规则**：被早期初始化读取的模块级变量用 `var`（会提升），或把它们提到最前面声明。
+
+## 21. 初始化链是 promise：抛错不触发 `window.onerror`
+
+`.then(...).finally(() => rebuild())` 里抛异常不会变成 `error` 事件，只变成 `unhandledrejection`。
+页面看起来"没有任何报错，就是空的"。
+
+**规则**：`window.addEventListener("error", ...)` 和
+`window.addEventListener("unhandledrejection", ...)` **两条都要挂**，把消息打到顶部红条上。
+
+## 22. 变量改名后遗留的旧引用
+
+`function colColor(c, si)` 被改成 `function colColor(chart, si)`，但调用点仍是 `colColor(c, si)`。
+浏览器缓存着的旧页面一直没报错，直到某次重启服务 + 强制刷新才暴露：
+`ReferenceError: c is not defined`，`renderChart()` 第一张图就崩，整个主区空白。
+
+**规则**：改参数名时全局搜一遍调用点；页面出问题时**先用 `--dump-dom` 看红条**，别猜。
+排查手法：`node --check` 查语法 → 无头浏览器 `--dump-dom` 读 `document.title` / 红条文字 → 定位到行。
+
+## 23. 表格是改源码，必须证明"空保存零改动"
+
+图保存错了最多重画一次；表保存错了直接弄脏 `.tex`，而且很难看出是哪一行被重排了。
+
+**规则**：
+1. 保存前 `shutil.copyfile` 备份；
+2. `serve.py --check` 里断言"空保存后整份文件 sha256 不变"；
+3. 历史快照带 `_schema` 版本号，解析器（规则行剥离、padding）一变就丢弃旧快照，
+   否则用旧布局写回会把 `\midrule` 和下一行粘成 `\midruleModel & ...`。
+
+## 24. 快捷键不要抢别人的
+
+网页里的 `keydown` 只在**页面有焦点**时触发，本身不会影响其它软件；但仍有三个细节：
+带 `Alt`/`Shift` 的组合放行（`Ctrl+Shift+S` 另存为）；**只有真正处理时才 `preventDefault()`**；
+没有选中对象时不要顺手拦下 `Ctrl+S`（除非确实要屏蔽"保存网页"）。

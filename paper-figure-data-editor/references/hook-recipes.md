@@ -5,7 +5,7 @@
 ## 折线图（一组模型，各自一条曲线）
 
 ```python
-import sys; sys.path.insert(0, r"E:/proj/figure_editor"); import figdata_hook as fdh
+import sys; sys.path.insert(0, r"<repo>/figure_editor"); import figdata_hook as fdh
 
 fdh.meta("fig3_snr", name="Input SNR", unit="dB",
          xlabel="SNR (dB)", type="line")

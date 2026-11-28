@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Install the figure data editor into any paper repository.
 
-    python scaffold.py --target E:/papers/mypaper --name mypaper
+    python scaffold.py --target <target-repo> --name mypaper
     python scaffold.py --target . --name mypaper --python <path-to-python>
 
 Creates <target>/figure_editor/ with:
@@ -55,7 +55,8 @@ def main():
         sys.exit("figure_editor/ already exists (use --force to overwrite)")
 
     os.makedirs(dest, exist_ok=True)
-    for f in ("serve.py", "figdata_hook.py", "seed.py", "verify_roundtrip.py"):
+    for f in ("serve.py", "figdata_hook.py", "seed.py", "verify_roundtrip.py",
+              "latex_tables.py"):
         shutil.copyfile(os.path.join(HERE, f), os.path.join(dest, f))
 
     html = io.open(os.path.join(ASSETS, "index.html"), encoding="utf-8").read()

@@ -20,12 +20,58 @@
   button:hover{filter:brightness(.97)}
   #dirty{color:var(--warn);font-size:12px;display:none}
   main{display:flex;gap:18px;padding:18px;align-items:flex-start}
-  aside{width:230px;flex:0 0 230px;background:#fff;border:1px solid var(--line);
-        border-radius:10px;padding:12px;position:sticky;top:62px}
+  aside{width:260px;flex:0 0 260px;background:#fff;border:1px solid var(--line);
+        border-radius:10px;padding:12px;position:sticky;top:62px;
+        max-height:calc(100vh - 80px);overflow-y:auto;overscroll-behavior:contain}
+  aside::-webkit-scrollbar{width:9px}
+  aside::-webkit-scrollbar-thumb{background:#c9d0da;border-radius:5px}
+  aside::-webkit-scrollbar-track{background:#f4f6f9}
   aside h2{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
-  aside label{display:flex;gap:8px;align-items:flex-start;padding:6px 4px;border-radius:6px;cursor:pointer}
+  aside label{display:flex;gap:7px;align-items:flex-start;padding:5px 4px;
+              border-radius:6px;cursor:pointer}
+  /* 全局 input 规则带了 width:100%（给表格单元格用的），复选框必须显式收回，
+     否则它会撑满整行、把名字挤出左栏。 */
+  aside label input{width:auto;flex:0 0 auto;margin:2px 0 0}
+  aside label > span{flex:1 1 auto;min-width:0;text-align:left;font-size:12.5px;
+                     line-height:1.35;word-break:break-word}
   aside label:hover{background:var(--accent2)}
-  #charts{flex:1;display:flex;flex-direction:column;gap:22px;min-width:0}
+  #charts,#tables{flex:1;display:flex;flex-direction:column;gap:22px;min-width:0}
+  /* 左栏：图片 / 表格 切换 */
+  .seg{display:flex;gap:0;background:#eef1f6;border-radius:8px;padding:3px;margin:0 0 12px;
+       position:sticky;top:-12px;z-index:3}
+  .seg button{flex:1;border:0;background:transparent;padding:6px 0;border-radius:6px;
+              font-size:13px;color:var(--muted);cursor:pointer}
+  .seg button.on{background:#fff;color:var(--ink);font-weight:600;
+                 box-shadow:0 1px 3px rgba(20,24,31,.12)}
+  #tablepicker .t{padding:7px 9px;border-radius:7px;cursor:pointer;border:1px solid transparent}
+  #tablepicker .t:hover{background:var(--accent2)}
+  #tablepicker .t.on{background:var(--accent2);border-color:#c7d9fb}
+  #tablepicker .id{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;font-weight:600}
+  #tablepicker .cap{color:var(--muted);font-size:11.5px;margin-top:2px;
+                    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  /* 表格卡片 */
+  .tcard .wrap{overflow:auto;border:1px solid var(--line);border-radius:8px}
+  .tcard table{border-collapse:separate;border-spacing:0;width:100%;
+               font:13px/1.4 ui-monospace,Consolas,monospace}
+  .tcard th,.tcard td{padding:0;border-bottom:1px solid #eef1f5;border-right:1px solid #eef1f5}
+  .tcard th{position:sticky;top:0;background:#f9fafc;color:var(--muted);font-weight:600;
+            font-size:11.5px;text-align:left;padding:6px 8px}
+  .tcard td input{width:100%;min-width:96px;border:0;background:transparent;padding:7px 8px;font:inherit}
+  .tcard td:first-child input{min-width:230px}
+  .tcard td input:focus{outline:2px solid var(--accent);outline-offset:-2px;background:#fff}
+  .tcard td.dirty input{background:#fff7e6}
+  .tcard tr.rule td{background:#f4f6f9;color:#8b94a3;font-size:11.5px;padding:4px 8px}
+  .tcard tr.rule td input{color:#8b94a3}
+  .tcard tr.head td input{font-weight:600;color:#2b3444}
+  .tcard .bar{display:flex;gap:8px;align-items:center;margin:10px 0 10px}
+  .tcard .bar .sp{flex:1}
+  .pill{font-size:11.5px;color:var(--muted);border:1px solid var(--line);border-radius:99px;
+        padding:1px 8px;background:#fbfcfe}
+  /* 当前卡片：快捷键作用的对象 */
+  .card.active{outline:2px solid #bcd3fb;outline-offset:2px}
+  #toast{position:fixed;right:22px;bottom:22px;z-index:9999;display:none;
+         background:#1d2129;color:#fff;padding:9px 14px;border-radius:8px;font-size:13px;
+         box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:420px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px 18px}
   .card h3{margin:0 0 2px;font-size:15px;display:flex;align-items:center;gap:8px}
   .undobtn{margin-left:auto;font:13px/1 -apple-system,"Segoe UI",sans-serif;padding:3px 9px;
@@ -37,21 +83,21 @@
             border-radius:5px;border:1px solid var(--line);background:#fff;cursor:pointer;
             color:#c0392b;font-weight:600}
   .resetbtn:hover{background:#fdecea}
-  #histPanel{position:fixed;inset:0;background:rgba(20,24,31,.42);display:none;z-index:9000}
-  #histPanel .box{position:absolute;top:6vh;left:50%;transform:translateX(-50%);width:min(760px,92vw);
+  #histPanel,#diskPanel{position:fixed;inset:0;background:rgba(20,24,31,.42);display:none;z-index:9000}
+  #histPanel .box,#diskPanel .box{position:absolute;top:6vh;left:50%;transform:translateX(-50%);width:min(760px,92vw);
                   max-height:82vh;background:#fff;border-radius:10px;box-shadow:0 18px 50px rgba(0,0,0,.3);
                   display:flex;flex-direction:column;overflow:hidden}
-  #histPanel h2{margin:0;padding:14px 18px;font-size:15px;border-bottom:1px solid var(--line);
+  #histPanel h2,#diskPanel h2{margin:0;padding:14px 18px;font-size:15px;border-bottom:1px solid var(--line);
                 display:flex;align-items:center;gap:10px}
-  #histPanel .list{overflow:auto;padding:6px 0}
-  #histPanel .item{display:flex;gap:12px;padding:9px 18px;border-bottom:1px solid #f0f2f5;font-size:13px}
-  #histPanel .item:hover{background:#fafbfd}
-  #histPanel .t{color:var(--muted);font-variant-numeric:tabular-nums;min-width:74px}
-  #histPanel .body{flex:1;min-width:0}
-  #histPanel .nm{font-weight:600}
-  #histPanel .df{color:#4a5563;font-size:12px;margin-top:2px;word-break:break-all}
-  #histPanel .item button{height:26px;align-self:center}
-  #histPanel .empty{padding:26px 18px;color:var(--muted);text-align:center}
+  #histPanel .list,#diskPanel .list{overflow:auto;padding:6px 0}
+  #histPanel .item,#diskPanel .item{display:flex;gap:12px;padding:9px 18px;border-bottom:1px solid #f0f2f5;font-size:13px}
+  #histPanel .item:hover,#diskPanel .item:hover{background:#fafbfd}
+  #histPanel .t,#diskPanel .t{color:var(--muted);font-variant-numeric:tabular-nums;min-width:74px}
+  #histPanel .body,#diskPanel .body{flex:1;min-width:0}
+  #histPanel .nm,#diskPanel .nm{font-weight:600}
+  #histPanel .df,#diskPanel .df{color:#4a5563;font-size:12px;margin-top:2px;word-break:break-all}
+  #histPanel .item button,#diskPanel .item button{height:26px;align-self:center}
+  #histPanel .empty,#diskPanel .empty{padding:26px 18px;color:var(--muted);text-align:center}
   .card .sub{color:var(--muted);font-size:12px;margin-bottom:10px}
   .lockbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:2px 0 10px;
            padding:6px 10px;background:#f7f9fc;border:1px solid var(--line);
@@ -75,17 +121,23 @@
 </style>
 </head>
 <body>
+<div id="bootErr" style="display:none;background:#fdecea;color:#c0392b;
+     border-bottom:1px solid #f5c6c2;padding:8px 18px;font-size:13px"></div>
+<div id="toast"></div>
 <header>
   <h1>图表数据编辑器</h1>
   <button class="primary" id="run">运行 / 重绘</button>
   <button class="primary" id="publish" style="background:#0b7a3b;border-color:#0b7a3b">一键绘图 → 写入论文</button>
+  <button id="diskOpen" title="保存在 figure_editor/history_log.jsonl 的改动记录">磁盘历史</button>
   <label class="hint" style="margin-left:0"><input type="checkbox" id="compileToo" checked> 同时编译 PDF</label>
+  <button id="reload" title="丢弃浏览器缓存，重新读取 figure_data.json（其他程序改过这张表的数据时用）">从磁盘重新载入</button>
   <button id="export">导出 JSON</button>
   <button id="importBtn">导入 JSON</button>
   <input type="file" id="importFile" accept=".json" hidden>
   <button id="hist">历史修改记录</button>
   <button id="reset">恢复默认</button>
-  <span id="dirty">● 有改动未重绘</span>
+  <span class="hint" style="margin-left:auto;color:#8a919f;font-size:12px">Ctrl+S 保存当前图/表 · Ctrl+Z 回退当前图/表</span>
+<span id="dirty">● 有改动未重绘</span>
   <span class="hint">改数字后点「运行 / 重绘」；数据自动保存在本机浏览器</span>
 </header>
 
@@ -96,20 +148,64 @@
   <div class="list" id="histList"></div>
 </div></div>
 
+<div id="diskPanel"><div class="box">
+  <h2>磁盘审计日志 <span class="hint" id="diskCount"></span>
+      <button id="diskReload" style="margin-left:auto">刷新</button>
+      <button id="diskClose">关闭</button></h2>
+  <div class="hint" style="padding:8px 18px 0">
+    存在 <code id="diskPath">figure_editor/history_log.jsonl</code>，
+    只追加、不重写；换浏览器、清缓存、重启服务都还在。
+  </div>
+  <div class="list" id="diskList"></div>
+</div></div>
+
 <main>
   <aside>
-    <h2>图表</h2>
+    <div class="seg" id="modeSeg">
+      <button data-mode="fig" class="on">图片</button>
+      <button data-mode="tab">表格</button>
+    </div>
+    <h2 id="sideTitle">图表 <span id="sideCount"></span></h2>
     <div id="picker"></div>
+    <div id="tablepicker" style="display:none"></div>
   </aside>
   <section id="charts"></section>
+  <section id="tables" style="display:none"></section>
 </main>
 
 <script>
+/* ------------------------------------------------------------------ 报错兜底 */
+/* 页面初始化任何一步抛错，主区都会是空白且不给提示；把错误显示在顶部，
+   一眼能看出是脚本挂了而不是没有数据。 */
+function bootFail(msg){
+  const b = document.getElementById("bootErr");
+  if (!b) return;
+  b.style.display = "block";
+
+  b.textContent = "页面脚本出错：" + String(msg);
+
+}
+window.addEventListener("error", e => bootFail((e.error && e.error.stack) || e.message || e));
+/* 初始化链是 promise，里面抛错不会触发 error 事件，只会静默变成
+   unhandledrejection —— 主区空白却毫无提示就是这么来的。 */
+window.addEventListener("unhandledrejection", e => {
+  const r = e.reason;
+  bootFail((r && (r.stack || r.message)) || String(r));
+});
+
 /* ------------------------------------------------------------------ 默认数据 */
 const DEFAULTS = {"charts": []};
 
 const PALETTE = ["#2f6fdd","#e8713c","#3aa76d","#9b59b6","#c0392b",
                  "#16a085","#8e44ad","#d4a017","#5d6d7e","#c2185b"];
+
+// series colour: the paper's own colour when the plot script supplied one,
+// otherwise the generic palette
+function colColor(chart, si){
+  if (chart && chart.colors && chart.cols && chart.cols[si]
+      && chart.colors[chart.cols[si]]) return chart.colors[chart.cols[si]];
+  return PALETTE[si % PALETTE.length];
+}
 
 /* ------------------------------------------------------------------ 状态 */
 const LS = "figdata_editor_v1";   // never bump: init() merges new charts into the cached state
@@ -290,13 +386,46 @@ function buildPicker(){
   box.innerHTML = "";
   state.charts.forEach((c, i) => {
     const l = document.createElement("label");
+    l.dataset.cid = c.id;
     l.innerHTML = `<input type="checkbox" ${c.on ? "checked" : ""} data-i="${i}">
-                   <span>${c.name}${c.todo ? '<span class="badge">待核对</span>' : ""}</span>`;
+                   <span style="cursor:pointer">${c.name}${c.todo ? '<span class="badge">待核对</span>' : ""}</span>`;
     l.querySelector("input").addEventListener("change", e => {
       state.charts[i].on = e.target.checked; save(); renderAll();
     });
+    // 点名字跳到对应的图；勾选框仍然是显隐开关
+    l.querySelector("span").addEventListener("click", e => {
+      e.preventDefault(); e.stopPropagation();
+      if (!state.charts[i].on){ state.charts[i].on = true; save(); renderAll(); }
+      jumpToChart(c.id, l);
+    });
     box.appendChild(l);
   });
+  const cnt = document.getElementById("sideCount");
+  if (cnt && MODE !== "tab") cnt.textContent = "（" + state.charts.length + "）";
+  if (location.search.indexOf("diag") >= 0){
+    const l = box.querySelector("label"), sp = l && l.querySelector("span");
+    const cs = sp ? getComputedStyle(sp) : null;
+    const r = sp ? sp.getBoundingClientRect() : null;
+    document.title = "DIAG|" + JSON.stringify({
+      asideW: box.parentElement.getBoundingClientRect().width,
+      labelH: l ? Math.round(l.getBoundingClientRect().height) : null,
+      spanRect: r ? [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)] : null,
+      fs: cs ? cs.fontSize : null, color: cs ? cs.color : null,
+      disp: cs ? cs.display : null, vis: cs ? cs.visibility : null,
+    });
+  }
+}
+
+function jumpToChart(id, labelEl){
+  const el = document.getElementById("chart-" + id);
+  if (!el) return;
+  setActive("chart", id);
+  el.scrollIntoView({behavior: "smooth", block: "start"});
+  el.style.transition = "box-shadow .25s";
+  el.style.boxShadow = "0 0 0 3px #bcd3fb";
+  setTimeout(() => { el.style.boxShadow = ""; }, 1200);
+  document.querySelectorAll("#picker label").forEach(e => e.style.background = "");
+  if (labelEl) labelEl.style.background = "var(--accent2)";
 }
 
 /* ------------------------------------------------------------------ 绘图 */
@@ -355,7 +484,7 @@ function renderChart(chart){
       const yTop = v >= 0 ? y(v) : zeroY;
       const h = Math.abs(y(v) - zeroY);
       const bar = el("rect", {x, y:yTop, width:bw*0.88, height:Math.max(h,0.6),
-                  fill:PALETTE[si % PALETTE.length], rx:2, opacity:.92});
+                  fill:colColor(chart, si), rx:2, opacity:.92});
       chart._barEls[ri + "," + si] = bar;
       const deco = [];
       chart._barDeco[ri + "," + si] = deco;
@@ -371,7 +500,7 @@ function renderChart(chart){
       if (Math.abs(h) > 14){
         deco.push(el("text", {x:x + bw*0.44, y: v>=0 ? yTop-4 : yTop+h+11,
                     "text-anchor":"middle", "font-size":9,
-                    fill: v>=0 ? "#1d2129" : PALETTE[si % PALETTE.length]},
+                    fill: v>=0 ? "#1d2129" : colColor(chart, si)},
            v.toFixed(v % 1 === 0 ? 0 : 2)));
       }
     });
@@ -391,7 +520,7 @@ function renderChart(chart){
   // legend
   let lx0 = m.l;
   cols.forEach((cName, si) => {
-    el("rect", {x:lx0, y:8, width:10, height:10, fill:PALETTE[si % PALETTE.length], rx:2});
+    el("rect", {x:lx0, y:8, width:10, height:10, fill:colColor(chart, si), rx:2});
     const t = el("text", {x:lx0+14, y:17, "font-size":11, fill:"#1d2129"}, cName);
     lx0 += 26 + cName.length * 6.6;
   });
@@ -822,10 +951,11 @@ function renderAll(){
   state.charts.filter(c => c.on).forEach(c => {
     const card = document.createElement("div");
     card.className = "card";
+    card.id = "chart-" + c.id;
     card.innerHTML = `<h3><span>${c.name}${c.todo ? '<span class="badge">有占位数据待核对</span>' : ""}</span>
                         <button class="resetbtn" data-chart="${c.id}" title="把这张图恢复成实测的原始数据，并重新生成这张图">↺ 恢复原始</button>
                         <button class="undobtn" data-chart="${c.id}" title="回退这张图的上一次改动">↶ 回退</button></h3>
-                      <div class="sub">${c.type === "line" ? "拖圆点改单点、拖整条线平移整组；也可在下方表格里改。" : "条形可直接上下拖动；也可在下方表格里改。"} 改完后点上方「运行 / 重绘」。
+                      <div class="sub"><code style="color:#8a919f">${c.id}</code> · ${c.type === "line" ? "拖圆点改单点、拖整条线平移整组；也可在下方表格里改。" : "条形可直接上下拖动；也可在下方表格里改。"} 改完后点上方「运行 / 重绘」。
                         ${c.type === "line" ? "" : `<label style="margin-left:10px;color:#1d2129"><input type="checkbox" class="errmode" ${c._errMode?"checked":""}> 编辑误差 ±</label>`}
                       </div>`;
     const ub = card.querySelector(".undobtn");
@@ -910,6 +1040,18 @@ function renderAll(){
 
 document.getElementById("run").addEventListener("click", renderAll);
 
+// 浏览器里的缓存会盖住磁盘上的数据；当别的程序（例如 import_main_edits.py）
+// 改过 figure_data.json 时，用这个按钮把磁盘版本重新读进来
+document.getElementById("reload").addEventListener("click", async () => {
+  if (!confirm("把磁盘上的 figure_data.json 重新读进来？\n\n" +
+               "浏览器里尚未保存到磁盘的改动会丢失；已经写进图片的改动不受影响。")) return;
+  const r = await fetch("figure_data.json", {cache:"no-store"});
+  if (!r.ok) { alert("读不到 figure_data.json"); return; }
+  state = await r.json();
+  save(); seedSnaps(); rebuild(); refreshUndoButtons();
+  alert("已从磁盘重新载入 " + state.charts.length + " 张图");
+});
+
 document.getElementById("export").addEventListener("click", () => {
   const blob = new Blob([JSON.stringify(state, null, 2)], {type:"application/json"});
   const a = document.createElement("a");
@@ -967,16 +1109,39 @@ document.getElementById("publish").addEventListener("click", () => publish(null)
   const hadLocal = !!localStorage.getItem(LS);
   // 本地缓存可能缺少后来加入的图（例如折线图）：先用内置默认补齐
   if (hadLocal) {
-    const known = new Set(DEFAULTS.charts.map(c => c.id));
+    const known = new Map(DEFAULTS.charts.map(c => [c.id, c]));
     state.charts = state.charts.filter(c => known.has(c.id));   // drop retired charts
+    // the title follows the seed, so a chart renamed after the cache was made
+    // still shows the current name; the cached numbers are left untouched
+    state.charts.forEach(c => {
+      const d = known.get(c.id);
+      if (d) { c.name = d.name; c.unit = d.unit; c.xlabel = d.xlabel; }
+    });
     const have = new Set(state.charts.map(c => c.id));
     DEFAULTS.charts.forEach(c => { if (!have.has(c.id)) state.charts.push(structuredClone(c)); });
   }
+  // 磁盘上的 figure_data.json 被别的程序改过（import/seed/别的会话）时，
+  // 浏览器缓存会盖住新数据。用 Last-Modified 比较，问一次要不要采纳。
   fetch("figure_data.json", {cache:"no-store"})
-    .then(r => r.ok ? r.json() : null)
-    .then(j => {
+    .then(r => {
+      const stamp = r.headers.get("Last-Modified") || "";
+      return (r.ok ? r.json() : null).then(j => ({j, stamp}));
+    })
+    .then(({j, stamp}) => {
       if (!j || !j.charts) return;
-      if (!hadLocal) { state = j; save(); return; }
+      if (!hadLocal) { state = j; state._src = stamp; save(); return; }
+      // no recorded stamp means the cache predates this check: treat it as stale
+      const stale = stamp && state._src !== stamp;
+      if (stale) {
+        const ok = confirm("磁盘上的 figure_data.json 已经更新过（Last-Modified: " + stamp + "）。\n\n" +
+                           "点「确定」用磁盘版本覆盖浏览器里的数据；\n" +
+                           "点「取消」保留浏览器里的，继续手动编辑。");
+        if (ok) { state = j; state._src = stamp; save(); return; }
+        state._src = stamp;
+        save();
+        return;
+      }
+      if (!state._src) state._src = stamp;
       const have = new Set(state.charts.map(c => c.id));
       let added = 0;
       j.charts.forEach(c => { if (!have.has(c.id)) { state.charts.push(c); added++; } });
@@ -985,6 +1150,289 @@ document.getElementById("publish").addEventListener("click", () => publish(null)
     .catch(() => {})
     .finally(() => { seedSnaps(); rebuild(); refreshUndoButtons(); });
 })();
+
+/* ================================================================== 表格编辑
+   表格的数字写在 .tex 里，和图的数字（figure_data.json → 重画脚本）走两条
+   完全不同的路：图是"改数 → 重画"，表是"改数 → 原地替换那一行源码"。 */
+// `var` 不是随手写的：buildPicker() 在页面初始化时就会被调用，而这段代码在它
+// 之后才执行。用 let 会落进暂时性死区（TDZ），初始化时读 MODE 直接抛
+// ReferenceError，整个 rebuild() 中断，主页就是空的。
+var TABLES = [], TABLE_LOADED = false, MODE = "fig";
+
+function tEsc(s){
+  return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/"/g,"&quot;")
+                                .replace(/</g,"&lt;");
+}
+
+async function loadTables(force){
+  if (TABLE_LOADED && !force) return;
+  try{
+    const d = await (await fetch("/api/tables")).json();
+    if (!d.ok) return;
+    TABLES = d.tables.map(t => ({...t, _dirty: new Map()}));
+    TABLE_LOADED = true;
+    buildTablePicker();
+    renderTableCards();
+  }catch(e){ console.warn("tables unavailable", e); }
+}
+
+function buildTablePicker(){
+  const box = document.getElementById("tablepicker");
+  box.innerHTML = "";
+  TABLES.forEach(t => {
+    const el = document.createElement("div");
+    el.className = "t"; el.dataset.tid = t.id;
+    el.innerHTML = `<div class="id">${tEsc(t.id)}</div>
+                    <div class="cap">${tEsc(t.caption || "（无 caption）")}</div>`;
+    el.onclick = () => jumpTo("tcard-" + t.id, el);
+    box.appendChild(el);
+  });
+  document.getElementById("sideCount").textContent = "（" + TABLES.length + "）";
+}
+
+function jumpTo(id, pickerEl){
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (id.indexOf("tcard-") === 0) setActive("table", id.slice(6));
+  el.scrollIntoView({behavior: "smooth", block: "start"});
+  el.style.transition = "box-shadow .25s";
+  el.style.boxShadow = "0 0 0 3px #bcd3fb";
+  setTimeout(() => { el.style.boxShadow = ""; }, 1200);
+  document.querySelectorAll("#tablepicker .t").forEach(e => e.classList.remove("on"));
+  if (pickerEl) pickerEl.classList.add("on");
+}
+
+function renderTableCards(){
+  const host = document.getElementById("tables");
+  host.innerHTML = "";
+  TABLES.forEach(t => host.appendChild(tableCard(t)));
+}
+
+function tableCard(t){
+  const card = document.createElement("div");
+  card.className = "card tcard";
+  card.id = "tcard-" + t.id;
+  const cols = Math.max(...t.rows.map(r => r.cells.length));
+  let h = `<h3><span>${tEsc(t.id)}</span>
+             <span class="pill" data-count="${t.id}">0 处改动</span></h3>
+           <div class="sub">${tEsc(t.caption || "")}</div>
+           <div class="bar">
+             <button class="primary" data-act="save">保存这张表</button>
+             <button data-act="undo" ${t.undo ? "" : "disabled"}>↶ 回退</button>
+             <button class="resetbtn" data-act="reset">↺ 恢复原始</button>
+             <span class="sp"></span>
+           </div>
+           <div class="wrap"><table><thead><tr>`;
+  for (let c = 0; c < cols; c++) h += `<th>列 ${c + 1}</th>`;
+  h += `</tr></thead><tbody>`;
+  t.rows.forEach(r => {
+    const isRule = !r.editable && r.cells.join("").trim().startsWith("\\");
+    h += `<tr class="${isRule ? "rule" : "head"}" data-i="${r.i}">`;
+    if (!r.editable){
+      h += `<td colspan="${cols}"><input readonly value="${tEsc(r.cells[0] || "")}"></td>`;
+    }else{
+      for (let c = 0; c < cols; c++)
+        h += `<td><input data-i="${r.i}" data-c="${c}" value="${tEsc(r.cells[c] ?? "")}"></td>`;
+    }
+    h += `</tr>`;
+  });
+  h += `</tbody></table></div>
+        <div class="sub" style="margin-top:8px">只重写真正改动的那几行；回退与恢复只作用于这张表。</div>`;
+  card.innerHTML = h;
+
+  const count = card.querySelector(`[data-count="${t.id}"]`);
+  card.querySelectorAll("td input:not([readonly])").forEach(inp => {
+    inp.addEventListener("input", () => {
+      const i = +inp.dataset.i, c = +inp.dataset.c;
+      const orig = t.rows.find(r => r.i === i).cells;
+      const cur = t._dirty.get(i) || [...orig];
+      cur[c] = inp.value;
+      if (JSON.stringify(cur) === JSON.stringify(orig)) t._dirty.delete(i);
+      else t._dirty.set(i, cur);
+      inp.closest("td").classList.toggle("dirty", t._dirty.has(i));
+      count.textContent = t._dirty.size + " 处改动";
+    });
+  });
+
+  card.querySelector('[data-act="save"]').onclick = async () => {
+    if (!t._dirty.size){ note(t.id, "没有改动"); return; }
+    const rows = {}; t._dirty.forEach((v, i) => rows[i] = v);
+    await tablePost("/api/table/save?id=" + encodeURIComponent(t.id), {rows}, t);
+  };
+  card.querySelector('[data-act="undo"]').onclick = () =>
+    tablePost("/api/table/undo?id=" + encodeURIComponent(t.id), {}, t);
+  card.querySelector('[data-act="reset"]').onclick = () => {
+    if (!confirm(`把「${t.id}」恢复到读取时的原始数字？`)) return;
+    tablePost("/api/table/reset?id=" + encodeURIComponent(t.id), {}, t);
+  };
+  return card;
+}
+
+function note(tid, msg){
+  const pill = document.querySelector(`[data-count="${tid}"]`);
+  if (pill){ const old = pill.textContent; pill.textContent = msg;
+             setTimeout(() => { pill.textContent = old; }, 2500); }
+}
+
+async function tablePost(url, body, t){
+  note(t.id, "处理中…");
+  try{
+    const d = await (await fetch(url, {method: "POST",
+      headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)})).json();
+    if (!d.ok){ note(t.id, "失败：" + (d.error || "")); return; }
+    await loadTables(true);
+    note(t.id, d.changed ? `已写回 ${d.changed} 行` : "无变化");
+  }catch(e){ note(t.id, "请求失败"); }
+}
+
+function setMode(m){
+  MODE = m;
+  document.querySelectorAll("#modeSeg button").forEach(b =>
+    b.classList.toggle("on", b.dataset.mode === m));
+  const fig = m === "fig";
+  document.getElementById("charts").style.display = fig ? "" : "none";
+  document.getElementById("tables").style.display = fig ? "none" : "";
+  document.getElementById("picker").style.display = fig ? "" : "none";
+  document.getElementById("tablepicker").style.display = fig ? "none" : "";
+  document.getElementById("sideTitle").childNodes[0].nodeValue = fig ? "图表 " : "表格 ";
+  if (!fig) loadTables(false);
+}
+
+document.getElementById("modeSeg").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (b) setMode(b.dataset.mode);
+});
+
+// 深链：打开 .../#tables 直接进表格模式（也能单独收藏这个视图）
+if (location.hash === "#tables") setMode("tab");
+
+/* ================================================================== 快捷键
+   Ctrl+S / Ctrl+Z 只作用于"当前这张卡片"，不是整篇。只有在真的处理了这次
+   按键时才 preventDefault —— 页面里其它输入框、以及别的软件的同名快捷键
+   都不受影响（浏览器只在页面获得焦点时才会把按键交给我们）。 */
+var ACTIVE = null;
+
+function toast(msg){
+  const t = document.getElementById("toast");
+  if (!t) return;
+  t.textContent = msg;
+  t.style.display = "block";
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { t.style.display = "none"; }, 2600);
+}
+
+function cardEl(kind, id){
+  return document.getElementById((kind === "chart" ? "chart-" : "tcard-") + id);
+}
+
+function setActive(kind, id){
+  ACTIVE = {kind, id};
+  document.querySelectorAll(".card.active").forEach(e => e.classList.remove("active"));
+  const el = cardEl(kind, id);
+  if (el) el.classList.add("active");
+}
+
+document.addEventListener("mousedown", e => {
+  const card = e.target.closest && e.target.closest(".card");
+  if (!card) return;
+  if (card.id.indexOf("chart-") === 0) setActive("chart", card.id.slice(6));
+  else if (card.id.indexOf("tcard-") === 0) setActive("table", card.id.slice(6));
+}, true);
+
+async function publishQuiet(ids){
+  try{
+    const r = await fetch("/api/render?compile=0&only=" + encodeURIComponent(ids.join(",")),
+      {method: "POST", headers: {"Content-Type": "application/json"},
+       body: JSON.stringify(state)});
+    const j = await r.json();
+    if (!j.ok){ toast("生成失败：" + (j.error || "unknown")); return; }
+    toast("已保存这张图：" + j.figures.join("、"));
+  }catch(e){ toast("没有连上本地服务"); }
+}
+
+function saveActive(){
+  if (!ACTIVE){ toast("先点一下要保存的图或表"); return; }
+  if (ACTIVE.kind === "table"){
+    const b = cardEl("table", ACTIVE.id);
+    const btn = b && b.querySelector('[data-act="save"]');
+    if (!btn){ toast("找不到这张表"); return; }
+    const dirty = TABLES.find(t => t.id === ACTIVE.id);
+    if (dirty && !dirty._dirty.size){ toast("这张表没有改动"); return; }
+    btn.click();
+    toast("正在保存这张表…");
+  }else{
+    publishQuiet([ACTIVE.id]);
+  }
+}
+
+function undoActive(){
+  if (!ACTIVE){ toast("先点一下要回退的图或表"); return; }
+  if (ACTIVE.kind === "table"){
+    const c = cardEl("table", ACTIVE.id);
+    const btn = c && c.querySelector('[data-act="undo"]');
+    if (!btn || btn.disabled){ toast("这张表没有可回退的改动"); return; }
+    btn.click(); toast("已回退这张表一步");
+  }else{
+    undoChart(ACTIVE.id); toast("已回退这张图一步");
+  }
+}
+
+document.addEventListener("keydown", e => {
+  const meta = e.ctrlKey || e.metaKey;
+  if (!meta || e.altKey || e.shiftKey) return;   // Ctrl+Shift+S / Z 留给浏览器
+  const k = (e.key || "").toLowerCase();
+  if (k !== "s" && k !== "z") return;
+  if (!ACTIVE){
+    if (k === "s"){ e.preventDefault(); toast("先点一下要保存的图或表"); }
+    return;
+  }
+  e.preventDefault();
+  e.stopPropagation();
+  if (k === "s") saveActive(); else undoActive();
+}, true);
+
+/* ================================================================== 磁盘审计日志
+   浏览器里的「历史修改记录」存在 localStorage：清缓存、换浏览器、换端口就没了。
+   真正的溯源靠服务端 history_log.jsonl —— 只追加、不重写，重启也在。 */
+async function openDiskHistory(){
+  const panel = document.getElementById("diskPanel");
+  const list = document.getElementById("diskList");
+  panel.style.display = "block";
+  list.innerHTML = '<div class="empty">读取中…</div>';
+  try{
+    const d = await (await fetch("/api/history?limit=300")).json();
+    document.getElementById("diskPath").textContent = d.path || "";
+    const log = (d.log || []).slice().reverse();
+    document.getElementById("diskCount").textContent = log.length ? ("最近 " + log.length + " 条") : "";
+    if (!log.length){ list.innerHTML = '<div class="empty">还没有记录。改一次图或表并保存后就会出现。</div>'; return; }
+    list.innerHTML = log.map(e => {
+      const t = (e.ts || "").replace("T", " ");
+      let head, body = "";
+      if (e.kind === "table"){
+        head = `表 <span class="nm">${tEsc(e.id)}</span> · ${e.action} · 改动 ${e.changed} 行`;
+        body = (e.rows || []).map(r => {
+          const a = (r.before || []).join(" | "), b = (r.after || []).join(" | ");
+          return `第 ${r.row} 行：${tEsc(a)} → ${tEsc(b)}`;
+        }).join("<br>");
+      } else {
+        head = `图 <span class="nm">${tEsc((e.charts || []).map(c => c.id).join(", "))}</span> · 重绘${(e.only && e.only.length) ? "（单独一张）" : "（全部）"}`;
+        body = (e.charts || []).map(c => (c.cells || []).map(k =>
+          `${tEsc(c.id)} ${tEsc(k.path)}：${tEsc(k.before)} → ${tEsc(k.after)}`).join("<br>")).join("<br>");
+      }
+      return `<div class="item"><div class="t">${t}</div>
+              <div class="body"><div class="nm">${head}</div>
+              <div class="df">${body || "（无逐格差异）"}</div></div></div>`;
+    }).join("");
+  }catch(err){
+    list.innerHTML = '<div class="empty">读不到服务端（编辑器没在运行？）</div>';
+  }
+}
+document.getElementById("diskOpen").addEventListener("click", openDiskHistory);
+document.getElementById("diskClose").addEventListener("click", () => {
+  document.getElementById("diskPanel").style.display = "none";
+});
+document.getElementById("diskReload").addEventListener("click", openDiskHistory);
+
 </script>
 </body>
 </html>

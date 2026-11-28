@@ -11,7 +11,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "out")
 os.makedirs(OUT, exist_ok=True)
 
-sys.path.insert(0, r"E:/tmp/figdemo/figure_editor")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                "..", "figure_editor"))
 import figdata_hook as fdh          # noqa: E402
 
 fdh.meta("demo_line", name="Demo line", unit="dB", xlabel="SNR (dB)", type="line")
