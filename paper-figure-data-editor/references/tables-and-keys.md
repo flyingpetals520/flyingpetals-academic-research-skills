@@ -135,7 +135,76 @@ document.addEventListener("keydown", e => {
 
 ---
 
-## 四、验收清单
+## 四、改动历史：一个面板，两种记录，逐条回退
+
+v1.1.0 里图的历史在 `localStorage`、表的历史在磁盘，顶栏「历史修改记录」只读前者
+——**改表格的人永远看到一个空面板**，这是"历史没保留"投诉最常见的来源。
+v1.1.1 把两者合成一个面板：
+
+```js
+// 磁盘那份 + 比最后一条磁盘记录更新的"未落盘"图改动
+const lastTs = log.length ? (Date.parse(log[log.length - 1].ts) || 0) : 0;
+const pending = HISTORY.map((e, i) => ({e, i}))
+                       .filter(({e}) => !(lastTs && e.t <= lastTs));
+```
+
+去重用"比最后一条磁盘记录新"这个判据，而不是内容哈希：图拖完点保存后，
+磁盘记录的时间必然晚于拖拽记录，所以同一次改动不会出现两遍。
+
+### 逐条回退
+
+日志里存了 `before`，所以任何一条都能反着执行一次：
+
+| 记录 | 做法 | 代码 |
+|---|---|---|
+| 表 | 把 `rows[].before` 覆盖那几行 | `POST /api/table/save?id=<label>`，body `{"rows": {行号: cells}}` |
+| 图 | 按 `cells[].path` 写回 | `^(data\|err)\[(\d+)\]\[(\d+)\]$` → `chart[key][i][j] = before` → `publishQuiet([id])` |
+| 未落盘的图 | 整张快照 | `undoToEntry(idx)`（localStorage 里存了全量 before/after） |
+
+两个原则：
+
+1. **回退本身要入账**。表的回退走同一个 save 接口，日志里多一条 save，原来那条
+   不动——溯源链是"追加"，不是"覆盖"。
+2. **只回退记录里出现过的格子**。结构性变化（换图类型、加列）不在 `data/err`
+   里，写不回去就跳过并提示，不要假装成功。
+
+## 五、亮 / 暗主题
+
+```css
+:root{ color-scheme:light; --bg:#f6f7f9; --card:#fff; --ink:#1d2129; }
+html[data-theme="dark"]{
+  color-scheme:dark;                     /* 关键：原生控件跟着变 */
+  --bg:#12151a; --card:#1a1f27; --ink:#e6e9ee; --line:#2c333d;
+}
+input{ border:none; background:transparent; font:inherit; color:inherit; /* 关键 */ }
+```
+
+```html
+<!-- 必须在 <head>，否则首屏会先闪一下白 -->
+<script>
+try{
+  var _m=/[?&]theme=(dark|light)/.exec(location.search);
+  var _t=(_m&&_m[1])||localStorage.getItem("figdata_theme")||
+         (matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
+  document.documentElement.setAttribute("data-theme", _t);
+}catch(e){}
+</script>
+```
+
+三个坑：
+
+1. **表单控件不继承 `color`**。UA 给 input 的是 `color: fieldtext`，不写
+   `color:inherit` 的话，页面变暗后输入框里的字还是黑的——图表数据表的行名、
+   数值、表单元格全是 input，整张表直接看不见。
+2. **不声明 `color-scheme`**，数字框微调箭头、滚动条、复选框仍按浅色渲染。
+3. **图标双显**。`#themeBtn svg{display:block}` 的优先级（1,0,1）高于
+   `html[data-theme="dark"] .ic-sun`（0,2,1），隐藏规则会失效；隐藏规则必须带
+   `#themeBtn` 前缀。
+
+SVG 图表里的文字用 `style="fill:var(--ink)"`；`fill="var(--ink)"` 作为表现属性
+在多数浏览器里不生效。
+
+## 六、验收清单
 
 ```bash
 # 1) 解析器自检：空保存必须逐字节不变
@@ -155,6 +224,15 @@ curl -X POST "http://127.0.0.1:8765/api/render?only=<cid>" -d @figure_data.json
 msedge.exe --headless=new --dump-dom http://127.0.0.1:8765/ > dom.html
 grep -c 'id="chart-' dom.html            # 应等于勾选的图数
 grep -c 'class="card tcard"' dom.html    # 表格模式下应等于表的数量
+
+# 5) 暗色：输入框颜色不能是黑色（漏 color:inherit 就会）
+msedge.exe --headless=new --dump-dom "http://127.0.0.1:8765/?theme=dark&themeselftest=1" > dom.html
+grep -o "<title>[^<]*</title>" dom.html  # num= / txt= 必须是浅色
+
+# 6) 历史面板：磁盘记录都在，且每条都有回退按钮
+msedge.exe --headless=new --dump-dom "http://127.0.0.1:8765/?histselftest=1" > dom.html
+grep -o "<title>[^<]*</title>" dom.html       # items= 条数
+grep -c '>回退此条</button>' dom.html         # 应等于磁盘记录条数
 ```
 
 页面自带两条兜底：`window.onerror` 与 `unhandledrejection` 都会把报错打到顶部红条
