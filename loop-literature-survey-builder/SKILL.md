@@ -1,16 +1,16 @@
 ---
 name: loop-literature-survey-builder
-description: Build, expand, and maintain a large-scale academic literature survey Markdown report for a research topic (e.g. looped LLMs / recurrent-depth transformers). Use when the user asks to survey many papers into one long MD with per-paper one-paragraph summaries, deepen/expand each paper's method section by reading full papers, append newly published papers, add a clickable table of contents, embed each paper's original method figure, or derive non-overlapping conference research directions from the survey. Covers parallel-agent orchestration, figure fetch/crop/embed, and all hard-won pitfalls.
+description: Build, expand, and maintain a large-scale academic literature survey Markdown report for ANY research topic. Use when the user asks to survey many papers into one long MD with per-paper one-paragraph summaries, deepen/expand each paper's method section by reading full papers, append newly published papers, add a clickable table of contents, embed each paper's original method figure, or derive non-overlapping conference research directions from the survey. Covers parallel-agent orchestration, figure fetch/crop/embed, and all hard-won pitfalls. Topic-agnostic: never reuse papers from a previous survey.
 agent_created: true
 ---
 
-# Loop Literature Survey Builder
+# Literature Survey Builder
 
 ## Purpose
 
 Build and maintain a **publication-quality, book-length Markdown literature survey** in which every paper is summarized as one readable paragraph in a fixed six-field format, with original paper method figures embedded, a clickable table of contents, and a closing chapter of novel research directions. The workflow is deliberately labor-intensive and is executed by **dispatching many parallel agents**, each handling a batch, then merging and verifying centrally.
 
-The canonical worked example — a 219-entry, ~416 KB report on looped / recurrent-depth LLMs with 193 embedded figures — is bundled under `assets/` as `assets/example_report.md` plus the `assets/figures/` image library. Consult it as the gold standard for tone, format, and structure.
+An **anonymized format skeleton** is bundled as `assets/example_report.md` (chapter structure, anchors, the six-field entry template, figure-embed syntax) together with a sample figure library under `assets/figures/`. Consult them **for layout and formatting only**. They contain no real papers, and MUST NOT be used as a source of literature content.
 
 ## When to Use
 
@@ -31,6 +31,7 @@ Trigger this skill when the user requests any of:
 3. **Plain language, no jargon dumps.** Explain any technical term in parentheses in plain words on first use.
 4. **LaTeX must be renderer-safe.** Use only the KaTeX/MathJax common subset. Bold math uses `\boldsymbol{}`/`\mathbf{}`; **never `\bm{}`**.
 5. **Parallelize, then verify centrally.** Dispatch agents per batch; the orchestrator alone merges and runs integrity checks.
+6. **Topic isolation — NEVER reuse a previous survey's papers.** The topic is whatever the CURRENT user asks for; derive it fresh from the request. `assets/example_report.md` and `assets/figures/` are FORMAT samples only: never copy their paper titles, arXiv IDs, authors, conclusions, or figures into the new report. After Phase 0, check that every entry's arXiv ID was discovered during THIS task's search, not inherited from bundled assets. If an entry cannot be traced to a source fetched in this task, drop it.
 
 ## Workflow Overview
 
@@ -88,5 +89,5 @@ All links below are **conditional**: activate a handoff only when the named sibl
 - `references/pitfalls.md` — exhaustive pitfall list with fixes.
 - `references/handoff_format.md` — conditional handoff schema to the two scout skills (load only if installed).
 - `scripts/` — reusable, parameter-driven scripts (parse, fetch, crop, svg→png, embed, TOC, merge, verify) and agent prompt templates under `scripts/agent_prompts/`.
-- `assets/example_report.md` — an anonymized real finished report, gold standard for tone/format/structure.
-- `assets/figures/` — the bundled example figure library for visual reference.
+- `assets/example_report.md` — an **anonymized format skeleton with zero real papers**. Format reference ONLY, never a content source.
+- `assets/figures/` — sample figure files demonstrating the embed naming convention. The images are real paper figures from a prior survey; use them ONLY to understand layout, never copy them into a new report. New reports fetch their own figures from their own papers.
