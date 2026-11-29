@@ -10,7 +10,7 @@ agent_created: true
 
 Build and maintain a **publication-quality, book-length Markdown literature survey** in which every paper is summarized as one readable paragraph in a fixed six-field format, with original paper method figures embedded, a clickable table of contents, and a closing chapter of novel research directions. The workflow is deliberately labor-intensive and is executed by **dispatching many parallel agents**, each handling a batch, then merging and verifying centrally.
 
-An **anonymized format skeleton** is bundled as `assets/example_report.md` (chapter structure, anchors, the six-field entry template, figure-embed syntax) together with a sample figure library under `assets/figures/`. Consult them **for layout and formatting only**. They contain no real papers, and MUST NOT be used as a source of literature content.
+An **anonymized format skeleton** is bundled as `assets/example_report.md` (chapter structure, anchors, the six-field entry template, figure-embed syntax) plus a sample figure library under `assets/figures/`. Its appendix contains **2 real historical entries, purely as style examples**. Consult the whole file **for layout and writing style ONLY**: the two example paragraphs teach tone and field writing, but their papers, topics, IDs and conclusions MUST NOT be copied into a new report. New literature must come from this task's own first-hand searches.
 
 ## When to Use
 
@@ -89,5 +89,5 @@ All links below are **conditional**: activate a handoff only when the named sibl
 - `references/pitfalls.md` — exhaustive pitfall list with fixes.
 - `references/handoff_format.md` — conditional handoff schema to the two scout skills (load only if installed).
 - `scripts/` — reusable, parameter-driven scripts (parse, fetch, crop, svg→png, embed, TOC, merge, verify) and agent prompt templates under `scripts/agent_prompts/`.
-- `assets/example_report.md` — an **anonymized format skeleton with zero real papers**. Format reference ONLY, never a content source.
+- `assets/example_report.md` — an **anonymized format skeleton**; its appendix has 2 real entries as style examples. Format/style reference ONLY, never a content source.
 - `assets/figures/` — sample figure files demonstrating the embed naming convention. The images are real paper figures from a prior survey; use them ONLY to understand layout, never copy them into a new report. New reports fetch their own figures from their own papers.
